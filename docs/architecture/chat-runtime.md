@@ -58,7 +58,7 @@ AXP 是单用户服务，所有智能体属于唯一的默认对话（`conversat
 
 ## 快照
 
-一个 Agent 的全部状态是容器里的 `/agent`：`workspace/`（工作区，Codex 的 cwd）和 `codex/`（`CODEX_HOME`）。它的快照是 S3 桶 `axp-agents` 里的一个对象 `agents/<id>/snapshot.tar.zst`，即这个目录的 tar 包，用多线程 zstd 压缩（Codex 的锁文件、`tmp` 和已安装的 plugin `codex/plugins/cache` 除外）。
+一个 Agent 的全部状态是容器里的 `/agent`：`workspace/`（工作区，Codex 的 cwd）和 `codex/`（`CODEX_HOME`）。它的快照是 S3 桶 `axp-agents` 里的一个对象 `agents/<id>/snapshot.tar.gz`，即这个目录的 tar 包，用多线程 zstd 压缩（Codex 的锁文件、`tmp` 和已安装的 plugin `codex/plugins/cache` 除外）。
 
 - 每个 turn（包括压缩、被停止和失败的 turn）结束后，runtime 打包并上传快照，然后才发出 `turn.completed`。因此控制面看到命令结束时快照已经写完，空闲停机、换配置停机都不会打断上传，也不会丢掉已完成 turn 的改动。
 - 上传地址由 `POST /internal/v1/runtime-instances/{id}/snapshot` 签发，只指向该实例所属 Agent 的对象，已失效的实例拿不到地址。runtime 不持有任何存储凭据，容器不挂载任何卷，也不需要额外权限。
@@ -94,7 +94,7 @@ Dockerfile 把 `codex/`（静态 Codex 配置）装到 `/etc/codex`、`plugins/`
 3. 在 `config.toml` 里让每个 plugin MCP 服务器的工具免确认（`plugins."<plugin>@axp".mcp_servers.<server>.default_tools_approval_mode = "approve"`），否则每次调用都会被 runtime 以“无人应答”拒绝；
 4. 把各 plugin 的 `hooks/hooks.json` 写进 `requirements.toml`，成为 managed hook（`${PLUGIN_ROOT}` 换成镜像里的目录）。Codex 只执行经过信任的 hook：plugin 自带的 hook 要有人审核，managed hook 按策略可信，`allow_managed_hooks_only` 让其他来源的 hook（包括智能体自己写的）一律不执行。managed hook 对所有智能体都执行，所以生成的命令先检查 `CODEX_HOME/plugins/__pycache__/axp/<plugin>` 存在，即该智能体装了这个 plugin，才运行。hook 与 Codex 共享环境变量，用 `AXP_GATEWAY_URL` 和 `AXP_RUNTIME_LLM_KEY` 经 runtime 网关访问服务。
 
-静态的 `config.toml` 另外规定：容器是隔离边界，Codex 不再用沙盒（`danger-full-access`）；命令和文件改动仍经产品请用户确认（`on-request`）。
+静态的 `config.toml` 另外规定：容器是隔离边界，Codex 不再用沙盒（`full-access`）；命令和文件改动仍经产品请用户确认（`on-request`）。
 
 控制面的 plugin 目录（`GET /plugins`）直接扫描同一批目录，顺序相同。
 
@@ -115,7 +115,7 @@ runtime 每次启动、在 Codex 之前对选中的每个 plugin 执行 `codex p
 
 ## 已知限制
 
-- Codex 在容器内使用 `danger-full-access` 沙箱、`on-request` 审批：容器本身是隔离边界。
+- Codex 在容器内使用 `full-access` 沙箱、`on-request` 审批：容器本身是隔离边界。
 - Agent 能读到自己快照的上传地址，因此可以改写自己的快照，但碰不到其他 Agent 的。
 - 幂等记录与 `ui_event` 暂不清理（RFC v1 约定）。
 - 开发用 `runserver` 以线程处理 SSE，每个连接占一个线程；生产应使用 ASGI 服务与 PostgreSQL `LISTEN/NOTIFY` 唤醒（当前为轮询持久事件表）。
