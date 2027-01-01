@@ -55,7 +55,35 @@ bun run dev
 浏览器只访问网关，runtime 只访问 runtime 网关（`apps/gateway`，Caddy 配置），开发和生产使用同一套路由：`/api/llm/` → llm-gateway，`/api/` → control-plane，其余 → Web。服务之间没有共享密钥，信任边界由网络划定：服务只监听 loopback（生产中不在 runtime 网络上），runtime 网关替所有服务认证 runtime。详见[网关](docs/architecture/gateway.md)。
 
 Web 已配置 Query、nuqs、Phosphor Icons、表单校验、通知、Markdown 和 Tailwind，使用方式见 [Web 开发说明](apps/web/README.md)。
+```mermaid
+flowchart TD
+    WEB[Web Application] --> PG[Public Gateway]
+    PG --> CP[Control Plane API]
+    PG --> LLM[LLM Gateway]
+    PG --> MEM[Memory Service]
+    PG --> FORGE[Forge Service]
 
+    CP --> DB[(PostgreSQL)]
+    CP --> NATS[(NATS JetStream)]
+    CP --> S3[(SeaweedFS)]
+    CP --> CONTROLLER[Runtime Controller]
+
+    CONTROLLER --> RUNTIME[Per-Agent Runtime]
+    RUNTIME --> RG[Runtime Gateway]
+    RG --> CP
+    RG --> LLM
+    RG --> MEM
+    RG --> FORGE
+
+    REMOTE[Remote CLI] --> RELAY[Agenvo Relay]
+    RELAY --> CP
+
+    WEB --> OTEL[OpenTelemetry]
+    CP --> OTEL
+    RUNTIME --> OTEL
+    OTEL --> OBS[OpenObserve]
+
+```
 ## 命令
 
 | 根目录命令                   | 用途                                                         |
