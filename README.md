@@ -2,7 +2,7 @@
 
 Monorepo：Bun workspaces 管理 Web，uv 管理 Python 项目，`go.work` 管理 Go 服务。
 
-```text
+```cmd
 apps/
   gateway/         Go：统一入口网关，浏览器访问的唯一同源地址
   control-plane/   Go：产品 API、内部运行协议、controller；操作 agent runtime
