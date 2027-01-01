@@ -1,0 +1,10 @@
+apps/
+  gateway/         Go：统一入口网关，浏览器访问的唯一同源地址
+  control-plane/   Go：产品 API、内部运行协议、controller；操作 agent runtime
+  llm-gateway/     Go：LLM 连接与模型目录（嵌入 CLIProxyAPI）
+  web/             TanStack Start + React + Vite + TypeScript
+  agent-runtime/   每个 Agent 一个容器的运行时，基于官方 Codex Python SDK；plugins/ 是所有 Agent 都装的 Codex plugin
+  memory-service/  Python：Agent 的长期记忆（mem0 + pgvector），memory plugin 的后端
+  forge-service/   Go：代码托管（用户自己的 GitHub App），agent 的 git、gh 凭据与 open_pull_request
+  remote/          Go：远程电脑上的 axp（daemon 与给智能体用的 CLI）
+  relay/           agenvo 中继（vendor/agenvo）的构建：中继本身和远程电脑下载的 connector
