@@ -75,7 +75,7 @@ AXP 是单用户服务，所有智能体属于唯一的默认对话（`conversat
 
 `apps/agent-runtime/plugins` 下的一个目录，就是一个 plugin，新增 plugin 只需新增目录：
 
-```
+```cmd
 plugins/grok/
   .codex-plugin/plugin.json   # Codex 标准：name、version、description
   .mcp.json  skills/          # Codex 标准，可选
@@ -92,7 +92,7 @@ Dockerfile 把 `codex/`（静态 Codex 配置）装到 `/etc/codex`、`plugins/`
 1. 依次运行各 plugin 的 `setup`；
 2. 生成本地 marketplace `axp`（`.agents/plugins/marketplace.json`，按目录名排序）；
 3. 在 `config.toml` 里让每个 plugin MCP 服务器的工具免确认（`plugins."<plugin>@axp".mcp_servers.<server>.default_tools_approval_mode = "approve"`），否则每次调用都会被 runtime 以“无人应答”拒绝；
-4. 把各 plugin 的 `hooks/hooks.json` 写进 `requirements.toml`，成为 managed hook（`${PLUGIN_ROOT}` 换成镜像里的目录）。Codex 只执行经过信任的 hook：plugin 自带的 hook 要有人审核，managed hook 按策略可信，`allow_managed_hooks_only` 让其他来源的 hook（包括智能体自己写的）一律不执行。managed hook 对所有智能体都执行，所以生成的命令先检查 `CODEX_HOME/plugins/cache/axp/<plugin>` 存在，即该智能体装了这个 plugin，才运行。hook 与 Codex 共享环境变量，用 `AXP_GATEWAY_URL` 和 `AXP_RUNTIME_LLM_KEY` 经 runtime 网关访问服务。
+4. 把各 plugin 的 `hooks/hooks.json` 写进 `requirements.toml`，成为 managed hook（`${PLUGIN_ROOT}` 换成镜像里的目录）。Codex 只执行经过信任的 hook：plugin 自带的 hook 要有人审核，managed hook 按策略可信，`allow_managed_hooks_only` 让其他来源的 hook（包括智能体自己写的）一律不执行。managed hook 对所有智能体都执行，所以生成的命令先检查 `CODEX_HOME/plugins/__pycache__/axp/<plugin>` 存在，即该智能体装了这个 plugin，才运行。hook 与 Codex 共享环境变量，用 `AXP_GATEWAY_URL` 和 `AXP_RUNTIME_LLM_KEY` 经 runtime 网关访问服务。
 
 静态的 `config.toml` 另外规定：容器是隔离边界，Codex 不再用沙盒（`danger-full-access`）；命令和文件改动仍经产品请用户确认（`on-request`）。
 
